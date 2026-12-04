@@ -1,67 +1,47 @@
 # TaskFlow
 
-A full-stack task manager built with the MERN stack (MongoDB, Express, React, Node.js). Sign up, add tasks, and move them across a To do / In progress / Done board.
+TaskFlow is a MERN task manager with a Kanban board, account-based task ownership, and a responsive React interface.
 
 ## Features
 
-- Landing page with an interactive demo board
-- Signup and login (bcrypt-hashed passwords, JWT sessions)
-- Kanban board with drag and drop, plus arrow buttons for moving tasks
-- Task priorities, due dates (overdue tasks turn red), descriptions, and tags
-- Edit and delete tasks
-- Search by title, description, or tag, and filter by priority
-- Progress bar showing the percentage of tasks completed
-- Light and dark mode that remembers your choice
-- Responsive layout for desktop and mobile
-- Each user sees only their own tasks
+- Account signup and login
+- JWT-protected task endpoints
+- Kanban columns for To do, In progress, and Done
+- Drag-and-drop and button-based task movement
+- Task priorities, due dates, descriptions, and tags
+- Search and priority filtering
+- Progress indicator and light/dark themes
+- User-scoped task queries
 
-## Tech stack
+## Stack
 
-| Layer    | Tools                                      |
-| -------- | ------------------------------------------ |
-| Frontend | React 18, React Router, Vite, plain CSS    |
-| Backend  | Node.js, Express, JSON Web Tokens, bcryptjs |
-| Database | MongoDB with Mongoose                      |
+- Frontend: React, Vite, React Router, CSS
+- Backend: Node.js, Express, Mongoose
+- Database: MongoDB
+- Authentication: bcryptjs and JSON Web Tokens
 
-## Project structure
+## Run locally
 
-```
-taskflow/
-├── client/                 React app (Vite)
-│   └── src/
-│       ├── pages/          Landing, Auth, Dashboard
-│       ├── components/     ThemeToggle, Onboarding
-│       ├── api.js          fetch helper that adds the auth token
-│       └── styles.css      all styling, including dark theme
-└── server/                 Express API
-    ├── models/             User, Task
-    ├── routes/             auth, tasks
-    └── index.js            server entry point
-```
+### Requirements
 
-## Getting started
+- Node.js 18+
+- MongoDB locally or a MongoDB Atlas connection
 
-### Prerequisites
-
-- Node.js 18 or newer
-- A MongoDB database: a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, or MongoDB installed locally
-
-### 1. Set up the server
+### Backend
 
 ```bash
 cd server
 npm install
 ```
 
-Edit `.env`:
+Create `server/.env` (do not commit it):
 
-```
-MONGO_URI=mongodb+srv://<user>:<password>@<cluster>.mongodb.net/taskflow?retryWrites=true&w=majority
-JWT_SECRET=a-long-random-string
+```env
+MONGO_URI=mongodb://127.0.0.1:27017/taskflow
+JWT_SECRET=replace-with-a-random-secret-at-least-32-characters-long
 PORT=5000
+CLIENT_ORIGIN=http://localhost:5173
 ```
-
-For local MongoDB, use `MONGO_URI=mongodb://127.0.0.1:27017/taskflow`.
 
 Start the API:
 
@@ -69,9 +49,7 @@ Start the API:
 npm run dev
 ```
 
-You should see `TaskFlow API ready`.
-
-### 2. Set up the client
+### Frontend
 
 In a second terminal:
 
@@ -81,40 +59,33 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open the local Vite URL shown in the terminal (normally http://localhost:5173).
 
-## API reference
+## API routes
 
-All task routes require the header `Authorization: Bearer <token>`.
+Task routes require `Authorization: Bearer <token>`.
 
-| Method | Endpoint           | Description                    |
-| ------ | ------------------ | ------------------------------ |
-| POST   | `/api/auth/signup` | Create an account              |
-| POST   | `/api/auth/login`  | Log in and receive a token     |
-| GET    | `/api/tasks`       | List your tasks                |
-| POST   | `/api/tasks`       | Create a task                  |
-| PUT    | `/api/tasks/:id`   | Update a task                  |
-| DELETE | `/api/tasks/:id`   | Delete a task                  |
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/auth/signup` | Create an account |
+| POST | `/api/auth/login` | Sign in |
+| GET | `/api/tasks` | List the signed-in user's tasks |
+| POST | `/api/tasks` | Create a task |
+| PUT | `/api/tasks/:id` | Update a task owned by the signed-in user |
+| DELETE | `/api/tasks/:id` | Delete a task owned by the signed-in user |
 
-A task has: `title`, `status` (`todo`, `doing`, `done`), `priority` (`low`, `medium`, `high`), `description`, `tags` (up to 6), and `due`.
+Task fields: `title`, `status` (`todo`, `doing`, `done`), `priority` (`low`, `medium`, `high`), `description`, `tags` (up to six), and `due`.
 
-## Troubleshooting
+## Validation and security
 
-- **MongoDB auth error:** check the username and password in `MONGO_URI`.
-- **Connection timeout:** add your IP address under Network Access in Atlas.
-- **Signup shows a network error:** make sure the server is running on port 5000.
-- **Port already in use:** change `PORT` in `.env` and the proxy target in `client/vite.config.js`.
-- **`.env` changes not applied:** restart the server.
+- Signup validates the name, email, and password; passwords are hashed with bcrypt.
+- Login and signup share a basic in-memory IP rate limit (10 requests per 15 minutes). This is suitable as a lightweight demo safeguard, not a replacement for a shared production rate limiter behind multiple server instances.
+- JWTs expire after seven days.
+- Task reads, updates, and deletes are scoped to the authenticated user.
+- Invalid task IDs and validation errors return client errors rather than generic server errors.
+- The API limits JSON request bodies to 100 KB and disables the Express identification header.
+- Set `CLIENT_ORIGIN` to the exact deployed frontend origin before deployment.
 
-## Security notes
+## Current limitations
 
-- Never commit `.env`. Add it to `.gitignore`.
-- Use a long random `JWT_SECRET` in production.
-- Restrict MongoDB network access before going live.
-
-## Roadmap
-
-- Deployment (Atlas, Render, Vercel)
-- Task ordering within columns
-- Due date reminders
-- Shared boards
+This is a portfolio/demo application. It does not yet include automated backend integration tests, email verification, password reset, refresh-token rotation, or a distributed rate limiter. Add those before treating it as a production service.
