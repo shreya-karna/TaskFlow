@@ -1,6 +1,6 @@
 
 import { useEffect, useMemo, useState } from 'react';
-import { api } from '../api';
+import { api, downloadTasksCsv } from '../api';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import Onboarding from '../components/Onboarding.jsx';
 
@@ -88,6 +88,7 @@ export default function Dashboard({ user, logout }) {
   const [edit, setEdit] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const [showOnboarding, setShowOnboarding] = useState(
     () => localStorage.getItem('tf_onboarding_done') !== 'true'
@@ -300,6 +301,19 @@ export default function Dashboard({ user, logout }) {
     }
   };
 
+  const exportTasks = async () => {
+    setExporting(true);
+    setErr('');
+
+    try {
+      await downloadTasksCsv();
+    } catch (error) {
+      setErr(error.message || 'Could not export tasks.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const shown = useMemo(
     () =>
       tasks.filter((task) => {
@@ -476,6 +490,15 @@ export default function Dashboard({ user, logout }) {
           <option value="medium">Medium</option>
           <option value="low">Low</option>
         </select>
+
+        <button
+          type="button"
+          className="btn"
+          onClick={exportTasks}
+          disabled={exporting || tasks.length === 0}
+        >
+          {exporting ? 'Exporting...' : 'Export CSV'}
+        </button>
       </div>
 
       {/* Task board */}
