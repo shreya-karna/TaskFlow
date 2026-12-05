@@ -11,6 +11,7 @@ TaskFlow is a MERN task manager with a Kanban board, account-based task ownershi
 - Task priorities, due dates, descriptions, and tags
 - Search and priority filtering
 - Progress indicator and light/dark themes
+- Export your own tasks as a CSV file
 - User-scoped task queries
 
 ## Stack
@@ -71,6 +72,7 @@ Task routes require `Authorization: Bearer <token>`.
 | POST | `/api/auth/login` | Sign in |
 | GET | `/api/tasks` | List the signed-in user's tasks |
 | POST | `/api/tasks` | Create a task |
+| GET | `/api/tasks/export/csv` | Download the signed-in user's tasks as CSV |
 | PUT | `/api/tasks/:id` | Update a task owned by the signed-in user |
 | DELETE | `/api/tasks/:id` | Delete a task owned by the signed-in user |
 
@@ -81,7 +83,8 @@ Task fields: `title`, `status` (`todo`, `doing`, `done`), `priority` (`low`, `me
 - Signup validates the name, email, and password; passwords are hashed with bcrypt.
 - Login and signup share a basic in-memory IP rate limit (10 requests per 15 minutes). This is suitable as a lightweight demo safeguard, not a replacement for a shared production rate limiter behind multiple server instances.
 - JWTs expire after seven days.
-- Task reads, updates, and deletes are scoped to the authenticated user.
+- Task reads, updates, deletes, and CSV exports are scoped to the authenticated user.
+- CSV values are escaped, and formula-leading values are prefixed to reduce spreadsheet formula injection risk.
 - Invalid task IDs and validation errors return client errors rather than generic server errors.
 - The API limits JSON request bodies to 100 KB and disables the Express identification header.
 - Set `CLIENT_ORIGIN` to the exact deployed frontend origin before deployment.
