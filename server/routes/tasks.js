@@ -38,6 +38,36 @@ const pick = (body = {}) => {
   return output;
 };
 
+const csvCell = (value) => {
+  let text = value == null ? '' : String(value);
+
+  // Spreadsheet applications may execute cells beginning with formula markers.
+  if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+
+  return '"' + text.replace(/"/g, '""') + '"';
+};
+
+r.get('/export/csv', asyncHandler(async (req, res) => {
+  const tasks = await Task.find({ user: req.uid }).sort('-createdAt').limit(200).lean();
+  const columns = ['title', 'status', 'priority', 'due', 'tags', 'createdAt'];
+  const rows = [
+    columns,
+    ...tasks.map((task) => [
+      task.title,
+      task.status,
+      task.priority,
+      task.due ? new Date(task.due).toISOString().slice(0, 10) : '',
+      (task.tags || []).join(', '),
+      task.createdAt ? new Date(task.createdAt).toISOString() : '',
+    ]),
+  ];
+  const csv = rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="taskflow-tasks.csv"');
+  return res.send('\uFEFF' + csv);
+}));
+
 r.get('/', asyncHandler(async (req, res) => {
   const tasks = await Task.find({ user: req.uid }).sort('-createdAt').limit(200).lean();
   return res.json(tasks);
